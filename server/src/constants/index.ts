@@ -16,6 +16,8 @@ export const DB_MODEL = {
   EVENT: 'Event',
   EVENT_SESSION: 'EventSession',
   ATTENDANCE_RECORD: 'AttendanceRecord',
+  ENROLLMENT_REQUIREMENT: 'EnrollmentRequirement',
+  ENROLLMENT_WAIVER: 'EnrollmentWaiver',
 };
 
 export const WHITELISTED_DOMAINS = ['student.buksu.edu.ph'];

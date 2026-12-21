@@ -45,6 +45,7 @@ import AdminSettings from './pages/admin/AdminSettings';
 import DataSync from './pages/DataSync';
 import Events from './pages/Events';
 import Gpoa from './pages/Gpoa';
+import Enrollment from './pages/Enrollment';
 
 // Student portal
 import StudentLoginPage from './pages/student/StudentLoginPage';
@@ -60,6 +61,7 @@ import StudentMyTransactions from './pages/student/MyTransactions';
 import StudentMyAttendance from './pages/student/MyAttendance';
 import StudentGpoa from './pages/student/StudentGpoa';
 import StudentCollections from './pages/student/StudentCollections';
+import StudentEnrollment from './pages/student/StudentEnrollment';
 import StudentProtectedRoute from './components/student-portal/StudentProtectedRoute';
 
 export default function Route() {
@@ -138,6 +140,10 @@ export default function Route() {
         {
           path: 'collections',
           element: <StudentCollections />,
+        },
+        {
+          path: 'enrollment',
+          element: <StudentEnrollment />,
         },
       ],
     },
@@ -406,6 +412,17 @@ export default function Route() {
               fallback={<NoPermission />}
             >
               <Gpoa />
+            </HasPermission>
+          ),
+        },
+        {
+          path: 'enrollment',
+          element: (
+            <HasPermission
+              permissions={[MODULES.ENROLLMENT_READ]}
+              fallback={<NoPermission />}
+            >
+              <Enrollment />
             </HasPermission>
           ),
         },

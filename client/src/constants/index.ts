@@ -38,6 +38,10 @@ export const QUERY_KEYS = {
   SUPPORT_TICKETS: 'support_tickets',
   GPOA: 'gpoa',
   ORG_EMAIL_CONFIG: 'org_email_config',
+  ENROLLMENT_OPTIONS: 'enrollment_options',
+  ENROLLMENT_REQUIREMENT: 'enrollment_requirement',
+  ENROLLMENT_ELIGIBILITY: 'enrollment_eligibility',
+  STUDENT_ENROLLMENT: 'student_enrollment',
 };
 
 
@@ -110,6 +114,11 @@ export const MODULES = {
   GPOA_READ: 'gpoa:read',
   GPOA_UPDATE: 'gpoa:update',
   GPOA_DELETE: 'gpoa:delete',
+
+  ENROLLMENT_CREATE: 'enrollment:create',
+  ENROLLMENT_READ: 'enrollment:read',
+  ENROLLMENT_UPDATE: 'enrollment:update',
+  ENROLLMENT_DELETE: 'enrollment:delete',
 };
 
 export type Modules = (typeof MODULES)[keyof typeof MODULES];
@@ -197,6 +206,12 @@ export const navbarLinks: SidebarNavLinkType[] = [
     permissions: [MODULES.GPOA_READ],
   },
   {
+    path: '/enrollment',
+    name: 'Enrollment',
+    icon: GraduationCap,
+    permissions: [MODULES.ENROLLMENT_READ],
+  },
+  {
     path: '/support',
     name: 'Support',
     icon: Headset,
@@ -234,6 +249,11 @@ export const studentNavbarLinks: SidebarNavLinkType[] = [
     path: '/student/gpoa',
     name: 'GPOA',
     icon: ClipboardList,
+  },
+  {
+    path: '/student/enrollment',
+    name: 'Enrollment',
+    icon: GraduationCap,
   },
 ];
 

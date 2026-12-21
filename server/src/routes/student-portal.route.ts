@@ -18,6 +18,7 @@ import {
   create_payment_request,
   get_student_payment_requests,
 } from '../controllers/payment-request.controller';
+import { get_student_portal_enrollment } from '../controllers/enrollment.controller';
 import { upload } from '../middlewares/upload';
 import { auth } from '../middlewares/authentication/auth';
 import { studentAuth } from '../middlewares/authentication/studentAuth';
@@ -53,6 +54,9 @@ router.get('/gpoa', auth, studentAuth, get_student_gpoa);
 
 // Collections / Categories
 router.get('/collections', auth, studentAuth, get_student_collections);
+
+// Enrollment Eligibility
+router.get('/enrollment', auth, studentAuth, get_student_portal_enrollment);
 
 export default router;
 

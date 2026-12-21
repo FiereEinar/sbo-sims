@@ -67,6 +67,11 @@ export const MODULES = {
   GPOA_READ: 'gpoa:read',
   GPOA_UPDATE: 'gpoa:update',
   GPOA_DELETE: 'gpoa:delete',
+
+  ENROLLMENT_CREATE: 'enrollment:create',
+  ENROLLMENT_READ: 'enrollment:read',
+  ENROLLMENT_UPDATE: 'enrollment:update',
+  ENROLLMENT_DELETE: 'enrollment:delete',
 };
 
 export type Modules = (typeof MODULES)[keyof typeof MODULES];

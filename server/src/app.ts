@@ -34,6 +34,7 @@ import studentPortalRouter from './routes/student-portal.route';
 import paymentRequestRouter from './routes/payment-request.route';
 import supportTicketRouter from './routes/support-ticket.route';
 import gpoaRouter from './routes/gpoa.route';
+import enrollmentRouter from './routes/enrollment.route';
 import syncRouter from './routes/sync.route';
 import path from 'path';
 
@@ -90,6 +91,7 @@ app.use('/attendance-report', attendanceReportRouter);
 app.use('/payment-request', globalLimiter, paymentRequestRouter);
 app.use('/support-ticket', globalLimiter, supportTicketRouter);
 app.use('/gpoa', globalLimiter, gpoaRouter);
+app.use('/enrollment', globalLimiter, enrollmentRouter);
 
 // Error handlers
 app.use(notFoundHandler);

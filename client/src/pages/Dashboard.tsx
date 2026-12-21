@@ -116,7 +116,7 @@ function RecentTransactions({
             return (
               <div
                 key={t._id}
-                onClick={() => navigate(`transactions/${t._id}`)}
+                onClick={() => navigate(`transaction/${t._id}`)}
                 className="flex items-center justify-between py-3 px-1.5 -mx-1.5 rounded-lg hover:bg-muted/40 transition-colors cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0 pr-2">
@@ -242,7 +242,7 @@ function CategoryBreakdown({
             return (
               <div
                 key={cat?._id || item.totalAmount}
-                onClick={() => cat?._id && navigate(`categories/${cat._id}`)}
+                onClick={() => cat?._id && navigate(`category/${cat._id}`)}
                 className="space-y-1.5 p-2 -mx-2 rounded-lg hover:bg-muted/40 transition-colors cursor-pointer group"
               >
                 <div className="flex items-center justify-between text-sm">

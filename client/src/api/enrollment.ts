@@ -33,6 +33,11 @@ export async function saveEnrollmentRequirement(
   return data.data;
 }
 
+export async function deleteEnrollmentRequirement() {
+  const { data } = await axiosInstance.delete('/enrollment/requirement');
+  return data;
+}
+
 export async function getEnrollmentEligibility(params: {
   page?: number;
   limit?: number;

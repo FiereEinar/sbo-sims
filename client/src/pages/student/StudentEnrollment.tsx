@@ -122,9 +122,9 @@ export default function StudentEnrollment() {
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {elig.payments.map((p) => (
+                            {elig.payments.map((p, idx) => (
                               <div
-                                key={p.categoryId}
+                                key={`${p.categoryId}-${idx}`}
                                 className="rounded-md border p-3 flex flex-wrap items-center justify-between gap-2"
                               >
                                 <div>
@@ -174,9 +174,9 @@ export default function StudentEnrollment() {
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {elig.attendance.map((a) => (
+                            {elig.attendance.map((a, idx) => (
                               <div
-                                key={a.eventId}
+                                key={`${a.eventId}-${idx}`}
                                 className="rounded-md border p-3 flex flex-wrap items-start justify-between gap-2"
                               >
                                 <div className="space-y-1">

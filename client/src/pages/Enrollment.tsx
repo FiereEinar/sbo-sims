@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  deleteEnrollmentRequirement,
   deleteEnrollmentWaiver,
   getEnrollmentEligibility,
   getEnrollmentOptions,
@@ -20,10 +21,23 @@ import {
   PaymentRequirementInput,
 } from '@/types/enrollment';
 import AppliesToEditor from '@/components/enrollment/AppliesToEditor';
+import SemInput from '@/components/SemInput';
+import SchoolYearInput from '@/components/SchoolYearInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import {
   Dialog,
   DialogContent,
@@ -64,6 +78,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import Header from '@/components/ui/header';
 
 const EMPTY_APPLIES_TO: EnrollmentAppliesTo = {
   courses: [],
@@ -94,6 +109,8 @@ export default function Enrollment() {
     user?.role === 'central-admin' ||
     perms.includes(MODULES.ENROLLMENT_UPDATE) ||
     perms.includes(MODULES.ENROLLMENT_CREATE);
+  const canDelete =
+    user?.role === 'central-admin' || perms.includes(MODULES.ENROLLMENT_DELETE);
 
   const [tab, setTab] = useState<'eligibility' | 'setup'>('eligibility');
 
@@ -287,9 +304,44 @@ export default function Enrollment() {
     },
   });
 
+  const deleteRequirementMutation = useMutation({
+    mutationFn: deleteEnrollmentRequirement,
+    onSuccess: () => {
+      toast({
+        title: 'Enrollment requirements deleted',
+        description: 'This term setup and its waivers have been cleared.',
+      });
+      setTitle('');
+      setPublished(false);
+      setSourceTermKey('__auto__');
+      setAttendanceReqs([]);
+      setPaymentReqs([]);
+      setDocumentReqs([]);
+      setSelectedStudent(null);
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.ENROLLMENT_REQUIREMENT],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.ENROLLMENT_ELIGIBILITY],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.STUDENT_ENROLLMENT],
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to delete requirements',
+        description: err?.message || 'Please try again.',
+      });
+    },
+  });
+
   const handleSave = () => {
     const [sourceSemester, sourceSchoolYear] =
-      sourceTermKey === '__auto__' ? [undefined, undefined] : sourceTermKey.split('|');
+      sourceTermKey === '__auto__'
+        ? [undefined, undefined]
+        : sourceTermKey.split('|');
 
     saveMutation.mutate({
       title,
@@ -372,10 +424,7 @@ export default function Enrollment() {
     <section className="h-[calc(100dvh-64px)] overflow-y-auto p-4 md:p-6 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <GraduationCap className="h-6 w-6" />
-            Enrollment
-          </h1>
+          <Header>Enrollment</Header>
           <p className="text-sm text-muted-foreground">
             Target Term:{' '}
             <span className="font-medium text-foreground">
@@ -399,13 +448,23 @@ export default function Enrollment() {
           </p>
         </div>
 
-        {eligibilityData?.configured && (
-          <Badge variant={eligibilityData.published ? 'default' : 'secondary'}>
-            {eligibilityData.published
-              ? 'Visible to Students'
-              : 'Draft (Hidden from Students)'}
-          </Badge>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-[150px]">
+            <SemInput hideLabel />
+          </div>
+          <div className="w-full sm:w-[150px]">
+            <SchoolYearInput hideLabel />
+          </div>
+          {eligibilityData?.configured && (
+            <Badge
+              variant={eligibilityData.published ? 'default' : 'secondary'}
+            >
+              {eligibilityData.published
+                ? 'Visible to Students'
+                : 'Draft (Hidden from Students)'}
+            </Badge>
+          )}
+        </div>
       </div>
 
       <Tabs
@@ -643,33 +702,36 @@ export default function Enrollment() {
                   </Table>
                 </div>
 
-                {eligibilityData && eligibilityData.pagination.totalPages > 1 && (
-                  <div className="flex items-center justify-between p-4 border-t text-sm">
-                    <span className="text-muted-foreground">
-                      Page {eligibilityData.pagination.page} of{' '}
-                      {eligibilityData.pagination.totalPages} (
-                      {eligibilityData.pagination.total} students)
-                    </span>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      >
-                        Previous
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={page >= eligibilityData.pagination.totalPages}
-                        onClick={() => setPage((p) => p + 1)}
-                      >
-                        Next
-                      </Button>
+                {eligibilityData &&
+                  eligibilityData.pagination.totalPages > 1 && (
+                    <div className="flex items-center justify-between p-4 border-t text-sm">
+                      <span className="text-muted-foreground">
+                        Page {eligibilityData.pagination.page} of{' '}
+                        {eligibilityData.pagination.totalPages} (
+                        {eligibilityData.pagination.total} students)
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={page <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        >
+                          Previous
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            page >= eligibilityData.pagination.totalPages
+                          }
+                          onClick={() => setPage((p) => p + 1)}
+                        >
+                          Next
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
               </CardContent>
             </Card>
           )}
@@ -759,7 +821,11 @@ export default function Enrollment() {
                     Required Event Attendance
                   </CardTitle>
                   {canEdit && (
-                    <Button size="sm" variant="outline" onClick={addAttendanceReq}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={addAttendanceReq}
+                    >
                       <Plus className="h-4 w-4 mr-1" />
                       Add Event
                     </Button>
@@ -837,38 +903,39 @@ export default function Enrollment() {
                                   Required Sessions (leave all unchecked = any 1
                                   session counts)
                                 </Label>
-                                {selectedEvent.sessions.length > 0 && canEdit && (
-                                  <div className="flex gap-1.5">
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-7 text-xs"
-                                      disabled={allSelected}
-                                      onClick={() =>
-                                        updateAttendanceReq(idx, {
-                                          sessions: allSessionIds,
-                                        })
-                                      }
-                                    >
-                                      Select All
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-7 text-xs"
-                                      disabled={item.sessions.length === 0}
-                                      onClick={() =>
-                                        updateAttendanceReq(idx, {
-                                          sessions: [],
-                                        })
-                                      }
-                                    >
-                                      Unselect All
-                                    </Button>
-                                  </div>
-                                )}
+                                {selectedEvent.sessions.length > 0 &&
+                                  canEdit && (
+                                    <div className="flex gap-1.5">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs"
+                                        disabled={allSelected}
+                                        onClick={() =>
+                                          updateAttendanceReq(idx, {
+                                            sessions: allSessionIds,
+                                          })
+                                        }
+                                      >
+                                        Select All
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-xs"
+                                        disabled={item.sessions.length === 0}
+                                        onClick={() =>
+                                          updateAttendanceReq(idx, {
+                                            sessions: [],
+                                          })
+                                        }
+                                      >
+                                        Unselect All
+                                      </Button>
+                                    </div>
+                                  )}
                               </div>
                               {selectedEvent.sessions.length === 0 ? (
                                 <p className="text-xs text-muted-foreground italic">
@@ -960,31 +1027,33 @@ export default function Enrollment() {
                                 </div>
                                 {item.workaroundOptions.length > 0 && (
                                   <div className="flex flex-wrap gap-1.5">
-                                    {item.workaroundOptions.map((opt) => (
-                                      <Badge
-                                        key={opt}
-                                        variant="secondary"
-                                        className="gap-1 pr-1"
-                                      >
-                                        {opt}
-                                        {canEdit && (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              updateAttendanceReq(idx, {
-                                                workaroundOptions:
-                                                  item.workaroundOptions.filter(
-                                                    (o) => o !== opt,
-                                                  ),
-                                              })
-                                            }
-                                            className="rounded-full hover:bg-black/15 p-0.5"
-                                          >
-                                            <X className="h-3 w-3" />
-                                          </button>
-                                        )}
-                                      </Badge>
-                                    ))}
+                                    {item.workaroundOptions.map(
+                                      (opt, optIdx) => (
+                                        <Badge
+                                          key={`${opt}-${optIdx}`}
+                                          variant="secondary"
+                                          className="gap-1 pr-1"
+                                        >
+                                          {opt}
+                                          {canEdit && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                updateAttendanceReq(idx, {
+                                                  workaroundOptions:
+                                                    item.workaroundOptions.filter(
+                                                      (o) => o !== opt,
+                                                    ),
+                                                })
+                                              }
+                                              className="rounded-full hover:bg-black/15 p-0.5"
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          )}
+                                        </Badge>
+                                      ),
+                                    )}
                                   </div>
                                 )}
                               </div>
@@ -1033,7 +1102,10 @@ export default function Enrollment() {
                     </p>
                   ) : (
                     paymentReqs.map((item, idx) => (
-                      <div key={idx} className="rounded-lg border p-4 space-y-3">
+                      <div
+                        key={idx}
+                        className="rounded-lg border p-4 space-y-3"
+                      >
                         <div className="flex items-start gap-2">
                           <div className="flex-1 space-y-1.5">
                             <Label>Category / Collection (any term)</Label>
@@ -1109,7 +1181,11 @@ export default function Enrollment() {
                     </p>
                   </div>
                   {canEdit && (
-                    <Button size="sm" variant="outline" onClick={addDocumentReq}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={addDocumentReq}
+                    >
                       <Plus className="h-4 w-4 mr-1" />
                       Add Document
                     </Button>
@@ -1122,7 +1198,10 @@ export default function Enrollment() {
                     </p>
                   ) : (
                     documentReqs.map((doc, idx) => (
-                      <div key={idx} className="rounded-lg border p-4 space-y-3">
+                      <div
+                        key={idx}
+                        className="rounded-lg border p-4 space-y-3"
+                      >
                         <div className="flex items-start gap-2">
                           <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
@@ -1194,18 +1273,63 @@ export default function Enrollment() {
                 </CardContent>
               </Card>
 
-              {canEdit && (
-                <div className="flex justify-end pb-4">
-                  <Button
-                    onClick={handleSave}
-                    disabled={saveMutation.isPending}
-                    size="lg"
-                  >
-                    <Save className="h-4 w-4 mr-2" />
-                    {saveMutation.isPending
-                      ? 'Saving...'
-                      : 'Save Enrollment Requirements'}
-                  </Button>
+              {(canEdit || (canDelete && reqData?.requirement)) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+                  <div>
+                    {canDelete && reqData?.requirement && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={deleteRequirementMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete Requirements
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>
+                              Delete enrollment requirements?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This will permanently delete the enrollment
+                              requirements for{' '}
+                              {formatTerm(
+                                reqData.activeTerm.semester,
+                                reqData.activeTerm.schoolYear,
+                              )}{' '}
+                              and all recorded attendance waivers for this term.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={() => deleteRequirementMutation.mutate()}
+                            >
+                              {deleteRequirementMutation.isPending
+                                ? 'Deleting...'
+                                : 'Delete'}
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
+                  </div>
+                  {canEdit && (
+                    <Button
+                      onClick={handleSave}
+                      disabled={saveMutation.isPending}
+                      size="lg"
+                    >
+                      <Save className="h-4 w-4 mr-2" />
+                      {saveMutation.isPending
+                        ? 'Saving...'
+                        : 'Save Enrollment Requirements'}
+                    </Button>
+                  )}
                 </div>
               )}
             </>
@@ -1228,7 +1352,9 @@ export default function Enrollment() {
                     {selectedStudent.student.firstname}
                   </span>
                   {selectedStudent.eligible ? (
-                    <Badge className="bg-emerald-600 text-white">Eligible</Badge>
+                    <Badge className="bg-emerald-600 text-white">
+                      Eligible
+                    </Badge>
                   ) : (
                     <Badge variant="destructive">Not Eligible</Badge>
                   )}
@@ -1253,9 +1379,9 @@ export default function Enrollment() {
                       None apply to this student.
                     </p>
                   ) : (
-                    selectedStudent.attendance.map((item) => (
+                    selectedStudent.attendance.map((item, idx) => (
                       <div
-                        key={item.eventId}
+                        key={`${item.eventId}-${idx}`}
                         className="rounded-md border p-3 flex flex-wrap items-start justify-between gap-3"
                       >
                         <div className="space-y-1 min-w-0 flex-1">
@@ -1279,7 +1405,9 @@ export default function Enrollment() {
                           {item.waiver && (
                             <p className="text-xs text-amber-600 dark:text-amber-400">
                               Workaround: {item.waiver.workaroundType}
-                              {item.waiver.notes ? ` (${item.waiver.notes})` : ''}
+                              {item.waiver.notes
+                                ? ` (${item.waiver.notes})`
+                                : ''}
                             </p>
                           )}
                         </div>
@@ -1355,9 +1483,9 @@ export default function Enrollment() {
                       None apply to this student.
                     </p>
                   ) : (
-                    selectedStudent.payments.map((item) => (
+                    selectedStudent.payments.map((item, idx) => (
                       <div
-                        key={item.categoryId}
+                        key={`${item.categoryId}-${idx}`}
                         className="rounded-md border p-3 flex flex-wrap items-center justify-between gap-2"
                       >
                         <div>
@@ -1434,17 +1562,19 @@ export default function Enrollment() {
                   <div className="space-y-1.5">
                     <Label>Allowed Options</Label>
                     <div className="flex flex-wrap gap-1.5">
-                      {waiverTarget.item.workaroundOptions.map((opt) => (
-                        <Button
-                          key={opt}
-                          type="button"
-                          size="sm"
-                          variant={waiverType === opt ? 'default' : 'outline'}
-                          onClick={() => setWaiverType(opt)}
-                        >
-                          {opt}
-                        </Button>
-                      ))}
+                      {waiverTarget.item.workaroundOptions.map(
+                        (opt, optIdx) => (
+                          <Button
+                            key={`${opt}-${optIdx}`}
+                            type="button"
+                            size="sm"
+                            variant={waiverType === opt ? 'default' : 'outline'}
+                            onClick={() => setWaiverType(opt)}
+                          >
+                            {opt}
+                          </Button>
+                        ),
+                      )}
                     </div>
                   </div>
                 )}
@@ -1469,10 +1599,7 @@ export default function Enrollment() {
               </div>
 
               <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setWaiverTarget(null)}
-                >
+                <Button variant="outline" onClick={() => setWaiverTarget(null)}>
                   Cancel
                 </Button>
                 <Button

@@ -279,6 +279,42 @@ export const upsert_enrollment_requirement = asyncHandler(async (req, res) => {
 });
 
 /**
+ * DELETE /enrollment/requirement
+ * Delete the enrollment requirement for the active term and all associated waivers.
+ */
+export const delete_enrollment_requirement = asyncHandler(async (req, res) => {
+  const orgId = req.tenantContext!.organizationId;
+  const { semester, schoolYear } = getActiveTerm(req);
+
+  const requirement = await EnrollmentRequirementModel.findOneAndDelete({
+    organization: orgId,
+    semester,
+    schoolYear,
+  });
+
+  appAssert(
+    requirement,
+    NOT_FOUND,
+    'No enrollment requirements found for this term',
+  );
+
+  await EnrollmentWaiverModel.deleteMany({
+    organization: orgId,
+    enrollmentRequirement: requirement._id,
+  });
+
+  res
+    .status(OK)
+    .json(
+      new CustomResponse(
+        true,
+        null,
+        'Enrollment requirements and waivers deleted successfully',
+      ),
+    );
+});
+
+/**
  * GET /enrollment/eligibility
  * Paginated, searchable eligibility check across students from the resolved source term.
  */
